@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d0d14">
+<title>MigraLog</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0d14;
+    --bg2: #13131f;
+    --bg3: #1a1a2e;
+    --surface: #1e1e30;
+    --surface2: #252540;
+    --accent: #7c6af7;
+    --accent2: #a78bfa;
+    --accent3: #c4b5fd;
+    --green: #4ade80;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --text: #e8e8f0;
+    --text2: #9090b0;
+    --text3: #5a5a7a;
+    --border: rgba(124,106,247,0.2);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+    padding-bottom: 90px;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    padding: 48px 24px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(124,106,247,0.15) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .header-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent2);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .header-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+  .header-title span { color: var(--accent); }
+  .header-date {
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 8px;
+  }
+
+  /* Nav tabs */
+  .nav {
+    display: flex;
+    gap: 4px;
+    padding: 0 24px;
+    margin-bottom: 24px;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 10px 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text2);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    letter-spacing: 0.5px;
+  }
+  .nav-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 500;
+  }
+
+  /* Sections */
+  .section { display: none; padding: 0 24px; }
+  .section.active { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent3);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  /* Nivel selector */
+  .nivel-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .nivel-btn {
+    padding: 16px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text2);
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+    position: relative;
+  }
+  .nivel-btn .nivel-label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    font-weight: 400;
+    color: var(--text3);
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+  .nivel-btn[data-n="0"].selected { background: rgba(74,222,128,0.15); border-color: var(--green); color: var(--green); }
+  .nivel-btn[data-n="1"].selected { background: rgba(251,191,36,0.15); border-color: var(--amber); color: var(--amber); }
+  .nivel-btn[data-n="2"].selected { background: rgba(248,113,113,0.2); border-color: var(--red); color: var(--red); }
+  .nivel-btn[data-n="3"].selected { background: rgba(248,113,113,0.35); border-color: #ef4444; color: #ef4444; }
+
+  /* Inputs */
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+  .field select option { background: var(--bg3); }
+
+  /* hPa row */
+  .hpa-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .hpa-row .field { flex: 1; margin: 0; }
+  .btn-fetch {
+    padding: 12px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--accent2);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .btn-fetch:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-fetch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Submit btn */
+  .btn-primary {
+    width: 100%;
+    padding: 16px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 100px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--green);
+    color: #0d0d14;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Stats grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label { font-size: 11px; color: var(--text3); letter-spacing: 0.5px; }
+
+  /* Chart container */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 220px;
+  }
+
+  /* Historial */
+  .historial-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(124,106,247,0.1);
+  }
+  .historial-item:last-child { border-bottom: none; }
+  .hist-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .hist-fecha { font-size: 12px; color: var(--text2); flex: 1; }
+  .hist-nivel {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    min-width: 24px;
+    text-align: center;
+  }
+  .hist-hpa { font-size: 11px; color: var(--text3); min-width: 60px; text-align: right; }
+  .hist-med { font-size: 10px; color: var(--accent2); margin-top: 1px; }
+  .hist-info { flex: 1; }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 12px 0 20px;
+    z-index: 50;
+  }
+  .bnav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    transition: color 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .bnav-btn.active { color: var(--accent2); }
+  .bnav-icon { font-size: 20px; }
+
+  /* Correlacion badge */
+  .corr-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(124,106,247,0.15);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--accent3);
+    margin-top: 8px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text3);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  .section-scroll { max-height: 60vh; overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-label">Balancea360 · Siesto</div>
+  <div class="header-title">Migra<span>Log</span></div>
+  <div class="header-date" id="headerDate"></div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="showSection('registro','nav0')" id="nav0">Registro</button>
+  <button class="nav-btn" onclick="showSection('graficos','nav1')" id="nav1">Gráficos</button>
+  <button class="nav-btn" onclick="showSection('historial','nav2')" id="nav2">Historial</button>
+</div>
+
+<!-- SECCIÓN REGISTRO -->
+<div class="section active" id="registro">
+  <div class="card">
+    <div class="card-title">Nivel de migraña</div>
+    <div class="nivel-grid">
+      <button class="nivel-btn" data-n="0" onclick="selectNivel(0)">
+        0 <span class="nivel-label">sin dolor</span>
+      </button>
+      <button class="nivel-btn" data-n="1" onclick="selectNivel(1)">
+        1 <span class="nivel-label">leve</span>
+      </button>
+      <button class="nivel-btn" data-n="2" onclick="selectNivel(2)">
+        2 <span class="nivel-label">moderada</span>
+      </button>
+      <button class="nivel-btn" data-n="3" onclick="selectNivel(3)">
+        3 <span class="nivel-label">fuerte</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Presión atmosférica</div>
+    <div class="hpa-row">
+      <div class="field">
+        <label>hPa · Córdoba</label>
+        <input type="number" id="hpaInput" placeholder="ej: 1011" min="950" max="1050">
+      </div>
+      <button class="btn-fetch" id="fetchBtn" onclick="fetchPresion()">⬇ Auto</button>
+    </div>
+    <div id="hpaStatus" style="font-size:11px;color:var(--text3);margin-top:6px;"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Medicación (si aplica)</div>
+    <div class="field">
+      <label>Medicamento tomado</label>
+      <select id="medSelect">
+        <option value="">— ninguna —</option>
+        <option>Dexketoprofeno (Enantyum)</option>
+        <option>Naproxeno</option>
+        <option>Ibuprofeno</option>
+        <option>Paracetamol</option>
+        <option value="otra">Otra...</option>
+      </select>
+    </div>
+    <div class="field" id="medOtraField" style="display:none;">
+      <label>Especificar</label>
+      <input type="text" id="medOtra" placeholder="nombre del medicamento">
+    </div>
+    <div class="field">
+      <label>Notas (opcional)</label>
+      <input type="text" id="notasInput" placeholder="duración, intensidad, desencadenante...">
+    </div>
+  </div>
+
+  <div class="field" style="padding:0 0 4px;">
+    <label style="padding:0;">Fecha del registro</label>
+    <input type="date" id="fechaInput">
+  </div>
+
+  <button class="btn-primary" onclick="guardarRegistro()">GUARDAR REGISTRO</button>
+</div>
+
+<!-- SECCIÓN GRÁFICOS -->
+<div class="section" id="graficos">
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <div class="card">
+    <div class="card-title">Evolución · últimos 14 días</div>
+    <div class="chart-wrap">
+      <canvas id="evChart"></canvas>
+    </div>
+    <div id="corrBadge"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Distribución por nivel</div>
+    <div class="chart-wrap" style="height:180px;">
+      <canvas id="distChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- SECCIÓN HISTORIAL -->
+<div class="section" id="historial">
+  <div class="card">
+    <div class="card-title">Todos los registros</div>
+    <div class="section-scroll" id="historialList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── DATOS ───────────────────────────────────────────────────────
+const STORAGE_KEY = 'migralog_v1';
+
+const seedData = [
+  {d:'2026-03-20',n:1,hpa:1007,med:'',notas:''},
+  {d:'2026-03-21',n:0,hpa:1001,med:'',notas:''},
+  {d:'2026-03-22',n:1,hpa:1010,med:'',notas:''},
+  {d:'2026-03-23',n:2,hpa:1012,med:'',notas:''},
+  {d:'2026-03-24',n:0,hpa:1012,med:'',notas:''},
+  {d:'2026-03-25',n:0,hpa:1012,med:'',notas:''},
+  {d:'2026-03-26',n:0,hpa:1021,med:'',notas:''},
+  {d:'2026-03-27',n:0,hpa:1021,med:'',notas:''},
+  {d:'2026-03-28',n:2,hpa:1007,med:'Dexketoprofeno (Enantyum)',notas:''},
+  {d:'2026-03-29',n:0,hpa:1013,med:'',notas:''},
+  {d:'2026-03-30',n:0,hpa:1011,med:'',notas:''},
+];
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(seedData));
+  return seedData;
+}
+function saveData(arr) {
+  arr.sort((a,b) => a.d.localeCompare(b.d));
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+
+// ─── ESTADO ──────────────────────────────────────────────────────
+let registros = loadData();
+let nivelSel = null;
+let evChartInst = null;
+let distChartInst = null;
+
+// ─── INIT ─────────────────────────────────────────────────────────
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('fechaInput').value = today;
+document.getElementById('headerDate').textContent = new Date().toLocaleDateString('es-ES', {weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+document.getElementById('medSelect').addEventListener('change', function() {
+  document.getElementById('medOtraField').style.display = this.value === 'otra' ? 'block' : 'none';
+});
+
+// ─── NAVEGACIÓN ──────────────────────────────────────────────────
+function showSection(id, navId) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById(navId).classList.add('active');
+  if (id === 'graficos') renderGraficos();
+  if (id === 'historial') renderHistorial();
+}
+
+// ─── NIVEL ───────────────────────────────────────────────────────
+function selectNivel(n) {
+  nivelSel = n;
+  document.querySelectorAll('.nivel-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector(`.nivel-btn[data-n="${n}"]`).classList.add('selected');
+}
+
+// ─── FETCH PRESIÓN ───────────────────────────────────────────────
+async function fetchPresion() {
+  const btn = document.getElementById('fetchBtn');
+  const status = document.getElementById('hpaStatus');
+  btn.disabled = true;
+  btn.textContent = '...';
+  status.textContent = 'Consultando tutiempo.net...';
+  try {
+    const r = await fetch('https://www.tutiempo.net/cordoba.html');
+    const text = await r.text();
+    const match = text.match(/(\d{4})\s*hPa/i) || text.match(/presion[^>]*>[\s\S]*?(\d{4})/i);
+    if (match) {
+      const val = parseInt(match[1]);
+      if (val >= 950 && val <= 1060) {
+        document.getElementById('hpaInput').value = val;
+        status.textContent = `✓ ${val} hPa obtenido de tutiempo.net`;
+        status.style.color = 'var(--green)';
+      } else throw new Error('fuera de rango');
+    } else throw new Error('no encontrado');
+  } catch(e) {
+    status.textContent = 'No se pudo obtener. Introdúcela manualmente.';
+    status.style.color = 'var(--amber)';
+  }
+  btn.disabled = false;
+  btn.textContent = '⬇ Auto';
+}
+
+// ─── GUARDAR ─────────────────────────────────────────────────────
+function guardarRegistro() {
+  if (nivelSel === null) { showToast('Selecciona el nivel de migraña', true); return; }
+  const hpa = parseInt(document.getElementById('hpaInput').value);
+  if (!hpa || hpa < 950 || hpa > 1060) { showToast('Introduce una presión válida', true); return; }
+  const fecha = document.getElementById('fechaInput').value;
+  if (!fecha) { showToast('Selecciona una fecha', true); return; }
+  let med = document.getElementById('medSelect').value;
+  if (med === 'otra') med = document.getElementById('medOtra').value || '';
+  const notas = document.getElementById('notasInput').value;
+
+  const idx = registros.findIndex(r => r.d === fecha);
+  const reg = {d: fecha, n: nivelSel, hpa, med, notas};
+  if (idx >= 0) registros[idx] = reg;
+  else registros.push(reg);
+  saveData(registros);
+
+  showToast('✓ Registro guardado');
+  nivelSel = null;
+  document.querySelectorAll('.nivel-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('hpaInput').value = '';
+  document.getElementById('medSelect').value = '';
+  document.getElementById('medOtra').value = '';
+  document.getElementById('notasInput').value = '';
+  document.getElementById('hpaStatus').textContent = '';
+  document.getElementById('medOtraField').style.display = 'none';
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = isError ? 'var(--amber)' : 'var(--green)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── COLOR POR NIVEL ─────────────────────────────────────────────
+function nivelColor(n) {
+  return ['#4ade80','#fbbf24','#f87171','#ef4444'][n] || '#888';
+}
+function nivelLabel(n) {
+  return ['sin dolor','leve','moderada','fuerte'][n] || '?';
+}
+
+// ─── GRÁFICOS ────────────────────────────────────────────────────
+function renderGraficos() {
+  const data = [...registros].sort((a,b) => a.d.localeCompare(b.d));
+  const last14 = data.slice(-14);
+
+  // Stats
+  const total = data.length;
+  const sinDolor = data.filter(r => r.n === 0).length;
+  const conDolor = data.filter(r => r.n > 0).length;
+  const maxNivel = data.reduce((m,r) => Math.max(m,r.n), 0);
+  const meds = data.filter(r => r.med).length;
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-num" style="color:var(--accent2)">${total}</div><div class="stat-label">días registrados</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--green)">${sinDolor}</div><div class="stat-label">sin dolor</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--red)">${conDolor}</div><div class="stat-label">con dolor</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--amber)">${meds}</div><div class="stat-label">medicaciones</div></div>
+  `;
+
+  // Correlación
+  if (last14.length > 3) {
+    const nArr = last14.map(r => r.n);
+    const hArr = last14.map(r => r.hpa);
+    const nMean = nArr.reduce((a,b) => a+b,0)/nArr.length;
+    const hMean = hArr.reduce((a,b) => a+b,0)/hArr.length;
+    let num=0, dn=0, dh=0;
+    nArr.forEach((n,i) => { num += (n-nMean)*(hArr[i]-hMean); dn += (n-nMean)**2; dh += (hArr[i]-hMean)**2; });
+    const corr = (dn&&dh) ? num/Math.sqrt(dn*dh) : 0;
+    const corrPct = Math.round(Math.abs(corr)*100);
+    const dir = corr < -0.1 ? 'negativa' : corr > 0.1 ? 'positiva' : 'neutra';
+    document.getElementById('corrBadge').innerHTML = `<div class="corr-badge">Correlación presión/dolor: <strong>${dir}</strong> (${corrPct}%)</div>`;
+  }
+
+  // Gráfico evolución
+  const labels = last14.map(r => r.d.slice(5));
+  const niveles = last14.map(r => r.n);
+  const hpas = last14.map(r => r.hpa);
+  const barColors = niveles.map(n => nivelColor(n));
+
+  if (evChartInst) evChartInst.destroy();
+  evChartInst = new Chart(document.getElementById('evChart'), {
+    data: {
+      labels,
+      datasets: [
+        { type:'bar', label:'Nivel', data:niveles, backgroundColor:barColors, borderRadius:6, yAxisID:'y', order:2 },
+        { type:'line', label:'hPa', data:hpas, borderColor:'#7c6af7', backgroundColor:'transparent',
+          pointBackgroundColor:'#7c6af7', pointRadius:4, tension:0.3, yAxisID:'y2', order:1 }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        y:{position:'left',min:0,max:3,ticks:{stepSize:1,color:'#5a5a7a'},grid:{color:'rgba(90,90,122,0.2)'},
+           title:{display:true,text:'nivel',color:'#5a5a7a',font:{size:10}}},
+        y2:{position:'right',min:990,max:1040,ticks:{color:'#7c6af7',font:{size:10}},
+            grid:{drawOnChartArea:false},
+            title:{display:true,text:'hPa',color:'#7c6af7',font:{size:10}}},
+        x:{ticks:{color:'#5a5a7a',font:{size:10},maxRotation:45,autoSkip:false}}
+      }
+    }
+  });
+
+  // Distribución
+  const dist = [0,1,2,3].map(n => data.filter(r => r.n === n).length);
+  if (distChartInst) distChartInst.destroy();
+  distChartInst = new Chart(document.getElementById('distChart'), {
+    type:'doughnut',
+    data:{
+      labels:['Sin dolor','Leve','Moderada','Fuerte'],
+      datasets:[{data:dist, backgroundColor:['#4ade80','#fbbf24','#f87171','#ef4444'],
+        borderColor:'#1e1e30', borderWidth:2}]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{position:'right',labels:{color:'#9090b0',font:{size:11},boxWidth:12,padding:12}}}
+    }
+  });
+}
+
+// ─── HISTORIAL ───────────────────────────────────────────────────
+function renderHistorial() {
+  const data = [...registros].sort((a,b) => b.d.localeCompare(a.d));
+  const el = document.getElementById('historialList');
+  if (!data.length) { el.innerHTML = '<div class="empty-state">Sin registros todavía.</div>'; return; }
+  el.innerHTML = data.map(r => `
+    <div class="historial-item">
+      <div class="hist-dot" style="background:${nivelColor(r.n)}"></div>
+      <div class="hist-info">
+        <div class="hist-fecha">${new Date(r.d+'T12:00:00').toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'})}</div>
+        ${r.med ? `<div class="hist-med">${r.med}</div>` : ''}
+        ${r.notas ? `<div style="font-size:10px;color:var(--text3);margin-top:1px;">${r.notas}</div>` : ''}
+      </div>
+      <div>
+        <div class="hist-nivel" style="color:${nivelColor(r.n)}">${r.n}</div>
+        <div class="hist-hpa">${r.hpa} hPa</div>
+      </div>
+    </div>
+  `).join('');
+}
+</script>
+</body>
+</html>
